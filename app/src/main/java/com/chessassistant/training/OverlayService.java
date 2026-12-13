@@ -178,7 +178,7 @@ arrowView = new View(this) {
         
         int availableDp = (int)(getResources().getDisplayMetrics().widthPixels /
             getResources().getDisplayMetrics().density) - 36;
-        cellDp = Math.min(27, Math.max(17, (int)(availableDp / 8f * 0.70f)));
+        cellDp = Math.min(23, Math.max(17, (int)(availableDp / 8f * 0.62f)));
 
 boardFrame.addView(arrowView, new FrameLayout.LayoutParams(dp(cellDp * 8), dp(cellDp * 8)));
 
