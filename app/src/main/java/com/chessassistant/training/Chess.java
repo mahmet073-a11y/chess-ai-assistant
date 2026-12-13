@@ -73,36 +73,50 @@ public class Chess {
         for(Move m:moves){int v=search(apply(s,m),depth-1,alpha,beta);if(s.w){best=Math.max(best,v);alpha=Math.max(alpha,best);}else{best=Math.min(best,v);beta=Math.min(beta,best);}if(alpha>=beta)break;}return best;
     }
     
-    public static String recommend() {
-        int startVersion;
-        String position;
+    
+public static String recommend() {
+    int startVersion;
+    String position;
 
-        synchronized (Chess.class) {
-            startVersion = version;
-            position = fen();
-        }
+    synchronized (Chess.class) {
+        startVersion = version;
+        position = fen();
+    }
 
-        if (MainActivity.appContext == null) {
-            return "Uygulama başlatılmalı";
-        }
+    if (MainActivity.appContext == null) {
+        return "Uygulama başlatılmalı";
+    }
 
-        String move = StockfishEngine.bestMove(
-                MainActivity.appContext, position);
+    String moves = StockfishEngine.bestMove(
+            MainActivity.appContext, position);
 
-        String result = move;
+    String[] candidates = moves.split("\\|");
 
+    StringBuilder result = new StringBuilder();
+
+    for (String move : candidates) {
         if (move.matches("[a-h][1-8][a-h][1-8][qrbn]?")) {
-            result = move.substring(0, 2)
-                    + " → " + move.substring(2, 4);
-        }
-
-        synchronized (Chess.class) {
-            if (version == startVersion) {
-                suggestion = result;
+            if (result.length() > 0) {
+                result.append("|");
             }
-        }
 
-        return result;
+            result.append(move.substring(0, 2))
+                    .append(" → ")
+                    .append(move.substring(2, 4));
+        }
+    }
+
+    String finalResult = result.length() > 0
+            ? result.toString()
+            : moves;
+
+    synchronized (Chess.class) {
+        if (version == startVersion) {
+            suggestion = finalResult;
+        }
+    }
+
+    return finalResult;
     }
 
     static String coord(int i){return "abcdefgh".charAt(i%8)+Integer.toString(8-i/8);}
