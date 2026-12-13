@@ -83,43 +83,98 @@ private boolean flipped = false;
         FrameLayout boardFrame = new FrameLayout(this);
         panel.addView(boardFrame);
         boardFrame.addView(grid);
-        arrowView = new View(this) {
-            final Paint paint = new Paint(3);
-            @Override protected void onDraw(Canvas canvas) {
-                super.onDraw(canvas);
-                java.util.regex.Matcher matcher = java.util.regex.Pattern
-                    .compile("([a-h][1-8])\\s*→\\s*([a-h][1-8])")
-                    .matcher(Chess.suggestion);
-                if (!matcher.find()) return;
-                String a=matcher.group(1), b=matcher.group(2);
-                float size=dp(cellDp);
-                float x1=(a.charAt(0)-'a'+0.5f)*size, y1=('8'-a.charAt(1)+0.5f)*size;
-                float x2=(b.charAt(0)-'a'+0.5f)*size, y2=('8'-b.charAt(1)+0.5f)*size;
-                if (flipped) {
-    float boardSize = size * 8;
-    x1 = boardSize - x1;
-    y1 = boardSize - y1;
-    x2 = boardSize - x2;
-    y2 = boardSize - y2;
-}
-float dx=x2-x1,dy=y2-y1,len=(float)Math.hypot(dx,dy);
-                if(len<1)return;
-                float ux=dx/len,uy=dy/len;
-                float tipX=x2-ux*size*.19f,tipY=y2-uy*size*.19f;
-                paint.setColor(0xE6E11D48);
-                paint.setStrokeWidth(Math.max(dp(4),size*.14f));
-                paint.setStrokeCap(Paint.Cap.ROUND);
-                paint.setStyle(Paint.Style.STROKE);
-                canvas.drawLine(x1,y1,tipX-ux*size*.23f,tipY-uy*size*.23f,paint);
-                paint.setStyle(Paint.Style.FILL);
-                float wing=size*.22f,back=size*.43f;
-                Path head=new Path();head.moveTo(tipX,tipY);
-                head.lineTo(tipX-ux*back-uy*wing,tipY-uy*back+ux*wing);
-                head.lineTo(tipX-ux*back+uy*wing,tipY-uy*back-ux*wing);
-                head.close();canvas.drawPath(head,paint);
+        
+arrowView = new View(this) {
+    final Paint paint = new Paint(3);
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+
+        java.util.regex.Matcher matcher =
+            java.util.regex.Pattern
+                .compile("([a-h][1-8])\\s*→\\s*([a-h][1-8])")
+                .matcher(Chess.suggestion);
+
+        float size = dp(cellDp);
+        float boardSize = size * 8;
+        int arrowIndex = 0;
+
+        while (matcher.find()) {
+
+            String a = matcher.group(1);
+            String b = matcher.group(2);
+
+            float x1 = (a.charAt(0) - 'a' + 0.5f) * size;
+            float y1 = ('8' - a.charAt(1) + 0.5f) * size;
+
+            float x2 = (b.charAt(0) - 'a' + 0.5f) * size;
+            float y2 = ('8' - b.charAt(1) + 0.5f) * size;
+
+            if (flipped) {
+                x1 = boardSize - x1;
+                y1 = boardSize - y1;
+                x2 = boardSize - x2;
+                y2 = boardSize - y2;
             }
-            @Override public boolean onTouchEvent(MotionEvent e) { return false; }
-        };
+
+            float dx = x2 - x1;
+            float dy = y2 - y1;
+            float len = (float) Math.hypot(dx, dy);
+
+            if (len < 1) continue;
+
+            float ux = dx / len;
+            float uy = dy / len;
+
+            float tipX = x2 - ux * size * 0.19f;
+            float tipY = y2 - uy * size * 0.19f;
+
+            // 1. hamle kırmızı, 2. hamle sarı
+            paint.setColor(arrowIndex == 0
+                    ? 0xE6E11D48
+                    : 0xE6FFC107);
+
+            paint.setStrokeWidth(Math.max(dp(4), size * 0.14f));
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStyle(Paint.Style.STROKE);
+
+            canvas.drawLine(
+                x1, y1,
+                tipX - ux * size * 0.23f,
+                tipY - uy * size * 0.23f,
+                paint
+            );
+
+            paint.setStyle(Paint.Style.FILL);
+
+            float wing = size * 0.22f;
+            float back = size * 0.43f;
+
+            Path head = new Path();
+            head.moveTo(tipX, tipY);
+            head.lineTo(
+                tipX - ux * back - uy * wing,
+                tipY - uy * back + ux * wing
+            );
+            head.lineTo(
+                tipX - ux * back + uy * wing,
+                tipY - uy * back - ux * wing
+            );
+            head.close();
+
+            canvas.drawPath(head, paint);
+
+            arrowIndex++;
+        }
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        return false;
+    }
+};
+
         
         int availableDp = (int)(getResources().getDisplayMetrics().widthPixels /
             getResources().getDisplayMetrics().density) - 36;
