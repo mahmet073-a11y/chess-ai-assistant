@@ -19,12 +19,10 @@ public class StockfishEngine {
                     .start();
 
             BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(
-                            process.getInputStream()));
+                    new InputStreamReader(process.getInputStream()));
 
             BufferedWriter writer = new BufferedWriter(
-                    new OutputStreamWriter(
-                            process.getOutputStream()));
+                    new OutputStreamWriter(process.getOutputStream()));
 
             send(writer, "uci");
 
@@ -44,6 +42,7 @@ public class StockfishEngine {
 
             send(writer, "setoption name Threads value 1");
             send(writer, "setoption name Hash value 16");
+            send(writer, "setoption name MultiPV value 2");
             send(writer, "isready");
 
             while ((line = reader.readLine()) != null) {
@@ -51,16 +50,52 @@ public class StockfishEngine {
             }
 
             send(writer, "position fen " + fen);
-            send(writer, "go movetime 700");
+            send(writer, "go movetime 900");
+
+            String best = null;
+            String second = null;
 
             while ((line = reader.readLine()) != null) {
+
+                if (line.startsWith("info ")) {
+                    String[] parts = line.split("\\s+");
+
+                    int pvIndex = 1;
+                    int pvAt = -1;
+
+                    for (int i = 0; i < parts.length; i++) {
+                        if (parts[i].equals("multipv")
+                                && i + 1 < parts.length) {
+                            try {
+                                pvIndex = Integer.parseInt(parts[i + 1]);
+                            } catch (Exception ignored) {}
+                        }
+
+                        if (parts[i].equals("pv")) {
+                            pvAt = i + 1;
+                            break;
+                        }
+                    }
+
+                    if (pvAt >= 0 && pvAt < parts.length) {
+                        if (pvIndex == 1) best = parts[pvAt];
+                        if (pvIndex == 2) second = parts[pvAt];
+                    }
+                }
+
                 if (line.startsWith("bestmove ")) {
                     String[] parts = line.split("\\s+");
+
                     if (parts.length < 2 ||
                             parts[1].equals("(none)")) {
                         return "Hamle bulunamadı";
                     }
-                    return parts[1];
+
+                    if (best == null) best = parts[1];
+
+                    return second == null
+                            ? best
+                            : best + "|" + second;
                 }
             }
 
